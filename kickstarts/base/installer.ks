@@ -17,6 +17,8 @@ cage
 squashfs-tools
 qt6-qtdeclarative
 qt6-qtquickcontrols2
+python3-gobject
+gtk3
 
 # Pilotes graphiques et bus requis pour le kiosque Wayland (Cage + Calamares), y compris sur l'ISO Server
 mesa-dri-drivers
@@ -555,7 +557,7 @@ GRUB_TIMEOUT=0
 GRUB_TIMEOUT_STYLE=hidden
 GRUB_RECORDFAIL_TIMEOUT=0
 GRUB_DISTRIBUTOR="Arrera Blue 2026"
-GRUB_DEFAULT=0
+GRUB_DEFAULT=saved
 GRUB_DISABLE_SUBMENU=true
 GRUB_TERMINAL_OUTPUT="console"
 GRUB_GFXMODE="auto"
@@ -1249,6 +1251,7 @@ fi
 # Suppression des résidus et caches Calamares
 rm -rf /etc/calamares /usr/share/calamares /usr/lib64/calamares /usr/lib/calamares 2>/dev/null || true
 rm -f /usr/bin/calamares /usr/bin/arrera-installer-kiosk.sh /etc/systemd/system/arrera-kiosk.service 2>/dev/null || true
+rm -f /usr/bin/arrera-finish-dialog.py /usr/bin/arrera-wifi-setup.py 2>/dev/null || true
 if [ "$IS_GRAPHICAL_OOBE" -eq 0 ]; then
     rm -f /usr/bin/cage 2>/dev/null || true
 fi
@@ -1340,8 +1343,6 @@ sequence:
       - services-systemd
       - shellprocess@postinstall
       - umount
-  - show:
-      - finished
 
 branding: arrera
 prompt-install: true
@@ -1350,7 +1351,7 @@ oem-setup: false
 disable-cancel: false
 disable-cancel-during-exec: true
 hide-back-and-next-during-exec: true
-quit-at-end: false
+quit-at-end: true
 CALAMARES_SETTINGS_CONF
 fi
 

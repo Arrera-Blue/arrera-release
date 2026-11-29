@@ -6,12 +6,12 @@ Ce document détaille les derniers ajustements à appliquer dans `arrera-release
 
 ## 1. Ajustements dans `kickstarts/base/installer.ks`
 
-### [ ] A. Passer `GRUB_DEFAULT=saved` dans `/etc/default/grub`
+### [x] A. Passer `GRUB_DEFAULT=saved` dans `/etc/default/grub`
 - **Fichier** : [kickstarts/base/installer.ks](file:///Users/baptistep/Documents/arrera-blue/arrera-release/kickstarts/base/installer.ks#L558)
 - **Action** :
   - Remplacer `GRUB_DEFAULT=0` par **`GRUB_DEFAULT=saved`** dans le `/etc/default/grub` généré par `arrera-postinstall.sh`, afin que `grubby --set-default` (utilisé par `arrera-blue-lynx` pour activer CachyOS) soit pris en compte par GRUB2.
 
-### [ ] B. Synchroniser le `settings.conf` de secours et le nettoyage post-installation avec `arrera-finish-dialog.py`
+### [x] B. Synchroniser le `settings.conf` de secours et le nettoyage post-installation avec `arrera-finish-dialog.py`
 - **Fichier** : [kickstarts/base/installer.ks](file:///Users/baptistep/Documents/arrera-blue/arrera-release/kickstarts/base/installer.ks)
 - **Actions** :
   1. Dans `%packages` ([installer.ks](file:///Users/baptistep/Documents/arrera-blue/arrera-release/kickstarts/base/installer.ks#L13-L29)), ajouter `python3-gobject` et `gtk3` pour garantir l'affichage de `arrera-finish-dialog.py` (et `arrera-wifi-setup.py`) sous `cage` même sur l'ISO Live **Server** (qui n'inclut pas `desktop.ks`).
