@@ -27,7 +27,6 @@ repo --name="rpmsphere-noarch" --baseurl="https://github.com/rpmsphere/noarch/ra
 gnome-shell
 gnome-session
 gnome-settings-daemon
-arrera-gnome-control-center
 mutter
 gdm
 gnome-keyring
@@ -35,7 +34,7 @@ xdg-user-dirs
 xdg-desktop-portal-gnome
 dbus
 
-# Exclusion stricte de l'application Extensions standard (gérée nativement par arrera-gnome-control-center)
+# Exclusion stricte de l'application Extensions standard (gérée nativement par le panneau de contrôle Arrera)
 -gnome-extensions-app
 
 # Applications bureautiques communes

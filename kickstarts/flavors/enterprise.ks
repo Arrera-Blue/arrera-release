@@ -14,6 +14,7 @@
 arrera-installer-enterprise
 arrera-branding-enterprise
 arrera-gnome-config-enterprise
+arrera-gnome-control-center
 
 # Intégration Domaine d'entreprise (Active Directory / FreeIPA / LDAP)
 sssd

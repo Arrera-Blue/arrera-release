@@ -21,6 +21,7 @@ repo --name="copr-arrera-education-suite" --baseurl="https://download.copr.fedor
 arrera-installer-education
 arrera-branding-education
 arrera-gnome-config-education
+arrera-education-control-center
 
 # Terminal GNOME
 ptyxis

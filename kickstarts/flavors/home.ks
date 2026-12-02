@@ -14,6 +14,7 @@
 arrera-installer-home
 arrera-branding-home
 arrera-gnome-config-home
+arrera-gnome-control-center
 
 # Applications complémentaires
 gnome-weather
