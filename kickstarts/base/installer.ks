@@ -17,8 +17,6 @@ cage
 squashfs-tools
 qt6-qtdeclarative
 qt6-qtquickcontrols2
-python3-gobject
-gtk3
 
 # Pilotes graphiques et bus requis pour le kiosque Wayland (Cage + Calamares), y compris sur l'ISO Server
 mesa-dri-drivers
@@ -104,6 +102,51 @@ MOUNTED_SYS=0
 MOUNTED_DEV=0
 MOUNTED_PTS=0
 MOUNTED_EFIVARS=0
+
+# Place l'entrée UEFI "Arrera Blue 2026" en tête permanente de BootOrder et en BootNext (résilient / non bloquant)
+arrera_set_efi_boot_first() {
+    local target_label="${1:-Arrera Blue 2026}"
+    command -v efibootmgr >/dev/null 2>&1 || return 0
+    [ -d /sys/firmware/efi/efivars ] || return 0
+
+    local efiboot_out
+    efiboot_out="$(efibootmgr 2>/dev/null || true)"
+    [ -n "$efiboot_out" ] || return 0
+
+    local arrera_num
+    arrera_num="$(printf '%s\n' "$efiboot_out" | awk -v lbl="$target_label" '
+        /^Boot[0-9A-Fa-f]{4}\*?[[:space:]]/ {
+            id = substr($1, 5, 4)
+            line = $0
+            sub(/^Boot[0-9A-Fa-f]{4}\*?[[:space:]]+/, "", line)
+            if (index(line, lbl) == 1) {
+                print id
+                exit
+            }
+        }' || true)"
+
+    if ! [[ "$arrera_num" =~ ^[0-9A-Fa-f]{4}$ ]]; then
+        echo "-> [UEFI] Entrée '$target_label' introuvable dans efibootmgr (étape BootOrder ignorée)."
+        return 0
+    fi
+
+    local current_order new_order entry
+    current_order="$(printf '%s\n' "$efiboot_out" | awk -F': ' '/^BootOrder:/ {gsub(/[[:space:]]/, "", $2); print $2; exit}' || true)"
+    new_order="$arrera_num"
+    if [ -n "$current_order" ]; then
+        IFS=',' read -r -a _order_arr <<< "$current_order"
+        for entry in "${_order_arr[@]}"; do
+            if [[ "$entry" =~ ^[0-9A-Fa-f]{4}$ ]] && [ "${entry^^}" != "${arrera_num^^}" ]; then
+                new_order="${new_order},${entry}"
+            fi
+        done
+    fi
+
+    echo "-> [UEFI] Priorité de démarrage : $target_label (Boot${arrera_num}) en tête -> BootOrder=${new_order}"
+    efibootmgr -o "$new_order" >/dev/null 2>&1 || echo "-> [UEFI] WARN: efibootmgr -o a échoué (ignoré)."
+    efibootmgr -n "$arrera_num" >/dev/null 2>&1 || echo "-> [UEFI] WARN: efibootmgr -n (BootNext) a échoué (ignoré)."
+    return 0
+}
 
 mkdir -p /proc /sys /dev /dev/pts /run
 if [ ! -e /proc/mounts ]; then
@@ -527,6 +570,7 @@ ENTRY_EOF
                         efibootmgr -b "$bnum" -B 2>/dev/null || true
                     done
                     efibootmgr -c -d "$ESP_DISK" -p "$ESP_PART" -w -L "Arrera Blue 2026" -l "\\EFI\\BOOT\\BOOTAA64.EFI" 2>/dev/null || true
+                    arrera_set_efi_boot_first "Arrera Blue 2026" || true
                 fi
             fi
         fi
@@ -1125,6 +1169,7 @@ STUB_EOF
                         # Enregistrer "fedora" et "Arrera Blue 2026"
                         efibootmgr -c -d "$ESP_DISK" -p "$ESP_PART" -w -L "fedora" -l "\\EFI\\fedora\\shimx64.efi" 2>/dev/null || true
                         efibootmgr -c -d "$ESP_DISK" -p "$ESP_PART" -w -L "Arrera Blue 2026" -l "\\EFI\\fedora\\shimx64.efi" 2>/dev/null || true
+                        arrera_set_efi_boot_first "Arrera Blue 2026" || true
                     fi
                 fi
             fi
@@ -1251,7 +1296,6 @@ fi
 # Suppression des résidus et caches Calamares
 rm -rf /etc/calamares /usr/share/calamares /usr/lib64/calamares /usr/lib/calamares 2>/dev/null || true
 rm -f /usr/bin/calamares /usr/bin/arrera-installer-kiosk.sh /etc/systemd/system/arrera-kiosk.service 2>/dev/null || true
-rm -f /usr/bin/arrera-finish-dialog.py /usr/bin/arrera-wifi-setup.py 2>/dev/null || true
 if [ "$IS_GRAPHICAL_OOBE" -eq 0 ]; then
     rm -f /usr/bin/cage 2>/dev/null || true
 fi
@@ -1343,6 +1387,8 @@ sequence:
       - services-systemd
       - shellprocess@postinstall
       - umount
+  - show:
+      - finished
 
 branding: arrera
 prompt-install: true
@@ -1351,7 +1397,7 @@ oem-setup: false
 disable-cancel: false
 disable-cancel-during-exec: true
 hide-back-and-next-during-exec: true
-quit-at-end: true
+quit-at-end: false
 CALAMARES_SETTINGS_CONF
 fi
 
