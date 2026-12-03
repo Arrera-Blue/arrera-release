@@ -441,8 +441,9 @@ case "$TARGET_ARCH" in
         # ==============================================================================
         echo "-> [ARM64] Configuration de systemd-boot et enregistrement des noyaux..."
         # ARM64 : Pas de rescue pour systemd-boot (uniquement le noyau standard)
-        rm -f /boot/*rescue* /boot/loader/entries/*rescue*.conf 2>/dev/null || true
-        mkdir -p /etc/kernel
+        rm -f /boot/*rescue* /boot/loader/entries/*rescue*.conf /boot/efi/loader/entries/*rescue*.conf 2>/dev/null || true
+        mkdir -p /etc/kernel/install.d
+        ln -sf /dev/null /etc/kernel/install.d/51-dracut-rescue.install 2>/dev/null || true
         echo "${ROOT_PARAM} ro ${SILENT_CMDLINE}" > /etc/kernel/cmdline
 
         cat > /etc/kernel/install.conf << 'EOF'
@@ -472,11 +473,11 @@ EOF
         mkdir -p "$ESP_PATH/loader/entries"
         cat > "$ESP_PATH/loader/loader.conf" << 'EOF'
 default arrera.conf
-timeout 2
+timeout 0
 console-mode keep
 editor no
-auto-entries 1
-auto-firmware 1
+auto-entries 0
+auto-firmware 0
 EOF
 
         # Copie physique garantie du dernier noyau et initramfs sur la partition ESP
@@ -516,17 +517,16 @@ options ${ROOT_PARAM} ro ${SILENT_CMDLINE}
 ENTRY_EOF
         fi
 
-        # Nettoyer les entrées BLS fantômes du média Live si présentes
-        if [ -n "$CURRENT_MACHINE_ID" ] && [ -d "$ESP_PATH/loader/entries" ]; then
-            for conf in "$ESP_PATH"/loader/entries/*.conf; do
+        # Conserver uniquement l'entrée officielle arrera.conf (supprimer toutes les entrées Fedora / Rescue / Live)
+        for entries_dir in "$ESP_PATH/loader/entries" "/boot/loader/entries"; do
+            [ -d "$entries_dir" ] || continue
+            for conf in "$entries_dir"/*.conf; do
                 [ -f "$conf" ] || continue
                 [ "$(basename "$conf")" = "arrera.conf" ] && continue
-                if ! grep -q "$CURRENT_MACHINE_ID" <<< "$(basename "$conf")"; then
-                    echo "-> Suppression entrée BLS obsolète du Live : $(basename "$conf")"
-                    rm -f "$conf"
-                fi
+                echo "-> Suppression entrée BLS superflue : $conf"
+                rm -f "$conf"
             done
-        fi
+        done
 
         # Copie du fallback universel EFI (/EFI/BOOT/BOOTAA64.EFI)
         mkdir -p "$ESP_PATH/EFI/BOOT"
