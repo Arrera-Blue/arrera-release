@@ -88,12 +88,16 @@ Ces points viennent de la lecture du code. Ils ne sont pas encore reproduits.
 
 ### 2.2. Btrfs
 - [ ] **Où :** `x86_64.ks:163` et `aarch64.ks:115`
+> **Précision du 14/12/2026 :** le `mount.conf` livré par Fedora crée `/@root`, `/@boot` et `/@home`, pas `@`. Adapter `rootflags` et les chemins ci-dessous.
+
 - **Risque :** Calamares crée normalement un sous-volume `@`, mais la ligne de démarrage n'a pas de `rootflags=subvol=@` et les chemins du noyau ne le prennent pas en compte.
 - **Correctif rapide :** `availableFileSystemTypes: ["ext4", "xfs"]`
 - **Correctif complet :** gérer `rootflags` et les chemins `/@/boot`, puis réactiver Btrfs.
 
 ### 2.3. Chiffrement LUKS
 - [ ] **Où :** les blocs `partition.conf` des mêmes fichiers
+> **Précision du 14/12/2026 :** d'après la documentation de `partition.conf`, le chiffrement est proposé par défaut si rien n'est précisé. Le thème Plymouth Arrera n'affiche en plus pas la demande de mot de passe (voir `arrera-branding/TODO.md`).
+
 - **Risque :** `/boot` se trouve dans la partition chiffrée et GRUB n'est pas configuré pour l'ouvrir.
 - **Correctif rapide :** `enableLuksAutomatedPartitioning: false`, puis vérifier si l'option reste proposée dans le partitionnement manuel.
 - **Correctif complet :** `/boot` séparé et non chiffré, plus `rd.luks.uuid=` dans la ligne de démarrage.
@@ -105,13 +109,17 @@ Ces points viennent de la lecture du code. Ils ne sont pas encore reproduits.
 - [ ] Rendre le menu accessible : `GRUB_TIMEOUT=0` empêche presque de l'ouvrir. Essayer 1 ou 2 secondes en mode `hidden` aux lignes 600, 894, 921 et 1059.
 
 ### 2.5. Assistant Wi-Fi sur l'ISO Server
-- [ ] `python3-gobject` et `gtk3` ont été retirés de `installer.ks` (commit `8f4e8d0`). Vérifier que `arrera-wifi-setup.py` s'ouvre toujours sur l'ISO Server, ou que le RPM apporte bien ses dépendances.
+> **Périmé (14/12/2026) :** `arrera-wifi-setup.py` a été supprimé d'`arrera-installer` (version -27). Plus rien à faire ici.
+
+- [x] `python3-gobject` et `gtk3` ont été retirés de `installer.ks` (commit `8f4e8d0`). Vérifier que `arrera-wifi-setup.py` s'ouvre toujours sur l'ISO Server, ou que le RPM apporte bien ses dépendances.
 
 ---
 
 ## 3. 🟡 Fiabilité et qualité
 
 ### 3.1. Garder un seul `arrera-postinstall.sh`
+> **Mise à jour du 14/12/2026 :** la copie locale d'`arrera-installer` est à jour et compte maintenant 1188 lignes. L'étape 1 est faite. Restent surtout `arrera_set_efi_boot_first`, les réglages de `loader.conf` et des détails réseau.
+
 - [ ] **Problème :** 1253 lignes ici contre 969 dans la copie locale d'`arrera-installer` (commit `b2553ff`), avec environ 700 lignes de différence.
 - **Correctif, dans cet ordre :**
   1. Vérifier que la copie locale d'`arrera-installer` est à jour (`git pull`).
@@ -159,11 +167,13 @@ Ces points viennent de la lecture du code. Ils ne sont pas encore reproduits.
 ### 3.5. RPM Sphere
 - [ ] **Où :** `desktop.ks:19`, `desktop.ks:97-125`, `x86_64.ks:13`
 - **Problème :** dépôt tiers activé sans vérification de signature (`gpgcheck=0`).
+> **Vérifié le 14/12/2026 :** 2 paquets seulement en viennent, `webapp-manager` (kickstarts) et `pysycache` (Blue Lynx Éducation).
+
 - **Correctif :** lister les paquets qui en viennent, les reprendre dans le Copr Arrera si besoin, puis retirer le dépôt.
 
 ### 3.6. Identité de la distribution
 - [ ] Dans `arrera-branding/editions/*/os-release`, remplacer le logo Fedora et les liens de support et de bugs (Red Hat, Ask Fedora) par ceux d'Arrera.
-- [ ] Retirer les lignes `REDHAT_*`.
+- [ ] Retirer les lignes `REDHAT_*`, **seulement après avoir corrigé `abpm` et `blue-hub`**, qui y lisent la version de Fedora.
 - [ ] Supprimer d'ici `os-release` et `arrera-release`, non utilisés par la compilation.
 
 ### 3.7. Documentation et dépôt
@@ -176,6 +186,29 @@ Ces points viennent de la lecture du code. Ils ne sont pas encore reproduits.
 - [ ] CI à chaque push : `shellcheck` sur les scripts, assemblage des 8 combinaisons, `ksvalidator` sur chaque résultat (demande les options de 3.3).
 - [ ] Test de démarrage QEMU de l'ISO, en BIOS et en UEFI.
 - [ ] À terme, tester aussi une installation complète suivie d'un redémarrage.
+
+---
+
+## 4. Ajouts du 14/12/2026
+
+### 4.1. 🟠 Noms de paquets faux, ignorés sans alerte
+Vérifié avec `dnf repoquery` sur x86_64 et aarch64.
+- [ ] `gnome-shell-extension-desktop-icons` (`desktop.ks:55`) n'existe pas : le vrai nom est `gnome-shell-extension-desktop-icone`.
+- [ ] `libva-mesa-driver` n'existe pas dans les dépôts utilisés : trouver le remplaçant ou le retirer.
+- [ ] `paper` (`home.ks`, `enterprise.ks`) affiche un format de papier. C'est sans doute `papers`, le lecteur PDF de GNOME. `evince` est déjà installé : n'en garder qu'un.
+
+### 4.2. 🟠 Passage à Fedora 45
+- [ ] Le support de Fedora 44 s'arrête le 19/05/2027 et « 44 » est écrit en dur dans plusieurs dépôts. Définir la méthode : mise à niveau en place ou nouvelle ISO, ordre des dépôts à adapter, date limite.
+
+### 4.3. 🟠 Session Live
+- [ ] Compte `arrera`/`arrera` avec `sudo` sans mot de passe : vérifier que `sshd` est inactif ou bloqué pendant la session Live.
+
+### 4.4. 🟡 Organisation
+- [ ] Sortir les longs scripts des `.ks` vers des fichiers séparés, testables avec `shellcheck`.
+- [ ] Choisir un seul nom entre `school` (ici) et `education` (ailleurs).
+- [ ] Retirer `freeipa-server` et `freeipa-server-dns` de `flavors/server.ks` **une fois** le choix du type de serveur (Entreprise, Home, Éducation) ajouté dans Blue Lynx, qui les installera à la demande. Voir `arrera-blue-lynx/todo.md`.
+- [ ] Un seul script de compilation RPM commun aux dépôts, et une CI commune.
+- [ ] Unifier les domaines et contacts : `arrera.org`, `arrera-linux.org`, `arrera-software.org` et `arrera-software.fr` coexistent.
 
 ---
 
